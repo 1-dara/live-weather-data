@@ -35,7 +35,8 @@ for c in cities:
         "temperature_c": current.get("temperature"),
         "windspeed_kmh": current.get("windspeed"),
         "weathercode": current.get("weathercode"),
-        "time": current.get("time"),
+        "date": current.get("time", "")[:10] if current.get("time") else None,
+        "time": current.get("time", "")[11:16] if current.get("time") else None,
     })
 
 df = pd.DataFrame(rows)
