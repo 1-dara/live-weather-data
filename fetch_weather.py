@@ -1,5 +1,6 @@
 import requests
 import pandas as pd
+from datetime import datetime, timezone
 
 # List of cities with lat/lon (you can expand this)
 cities = [
@@ -40,6 +41,10 @@ for c in cities:
     })
 
 df = pd.DataFrame(rows)
+
+df['last_updated_utc'] = datetime.now(
+    timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
+
 df.to_csv("weather_data.csv", index=False)
 
 print(f"Fetched weather for {len(df)} cities")
