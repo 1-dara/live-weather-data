@@ -1,6 +1,7 @@
 import requests
 import pandas as pd
 from datetime import datetime, timezone
+import time
 
 # List of cities with lat/lon (you can expand this)
 cities = [
@@ -26,19 +27,31 @@ cities = [
 rows = []
 for c in cities:
     url = f"https://api.open-meteo.com/v1/forecast?latitude={c['lat']}&longitude={c['lon']}&current_weather=true"
-    r = requests.get(url).json()
-    current = r.get("current_weather", {})
-    rows.append({
-        "city": c["city"],
-        "country": c["country"],
-        "latitude": c["lat"],
-        "longitude": c["lon"],
-        "temperature_c": current.get("temperature"),
-        "windspeed_kmh": current.get("windspeed"),
-        "weathercode": current.get("weathercode"),
-        "date": current.get("time", "")[:10] if current.get("time") else None,
-        "time": current.get("time", "")[11:16] if current.get("time") else None,
-    })
+
+    # Retry up to 3 times with a 10-second timeout
+    for attempt in range(3):
+        try:
+            r = requests.get(url, timeout=10)
+            r.raise_for_status()
+            current = r.json().get("current_weather", {})
+            rows.append({
+                "city": c["city"],
+                "country": c["country"],
+                "latitude": c["lat"],
+                "longitude": c["lon"],
+                "temperature_c": current.get("temperature"),
+                "windspeed_kmh": current.get("windspeed"),
+                "weathercode": current.get("weathercode"),
+                "date": current.get("time", "")[:10] if current.get("time") else None,
+                "time": current.get("time", "")[11:16] if current.get("time") else None,
+            })
+            break  # Success, move to next city
+        except requests.exceptions.RequestException as e:
+            print(f"Attempt {attempt + 1} failed for {c['city']}: {e}")
+            time.sleep(5)  # Wait 5 seconds before retrying
+    else:
+        print(
+            f"Failed to fetch data for {c['city']} after 3 attempts. Skipping.")
 
 df = pd.DataFrame(rows)
 
